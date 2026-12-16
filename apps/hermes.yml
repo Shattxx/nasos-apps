@@ -1,0 +1,68 @@
+# Application intégrée au catalogue de Xavius NasOS (en plus des catalogues LinuxServer.io et communautaire).
+# __NASOS_SECRET__ est remplacé à l'installation par un secret aléatoire propre au NAS.
+name: hermes
+services:
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    container_name: hermes
+    restart: unless-stopped
+    command: gateway run
+    shm_size: 1gb
+    environment:
+      TZ: $TZ
+      HERMES_UID: $PUID
+      HERMES_GID: $PGID
+      HERMES_DASHBOARD: "1"
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: admin
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: __NASOS_SECRET__
+    ports:
+      - target: 9119
+        published: ${WEBUI_PORT:-9119}
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID
+        target: /opt/data
+    # Modèles servis par le NAS lui-même (llama.cpp, LM Studio) : http://host.docker.internal:<port>/v1
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: hermes
+  author: Nous Research
+  developer: Nous Research
+  category: AI
+  icon: /app-icons/hermes-agent.svg
+  port_map: ${WEBUI_PORT:-9119}
+  scheme: http
+  index: /
+  title:
+    en_us: Hermes Agent
+  tagline:
+    en_us: Personal AI agent that works for you around the clock
+    fr_fr: Agent IA personnel qui travaille pour vous jour et nuit
+    de_de: Persönlicher KI-Agent, der rund um die Uhr für Sie arbeitet
+    es_es: Agente de IA personal que trabaja para usted día y noche
+    pt_pt: Agente de IA pessoal que trabalha para si dia e noite
+  description:
+    en_us: >-
+      Hermes Agent (Nous Research) turns the NAS into an always-on AI assistant: it remembers, learns new
+      skills, runs scheduled jobs and answers you on Telegram, Discord, Slack or WhatsApp.
+      Dashboard sign-in: user "admin", password shown in the app settings (Environment,
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD). Choose the model and enter your keys in the dashboard. For a model
+      running on the NAS (llama.cpp, LM Studio), use the custom OpenAI-compatible provider with the address
+      http://host.docker.internal:<port>/v1. Data is kept in /DATA/AppData/hermes.
+    fr_fr: >-
+      Hermes Agent (Nous Research) fait du NAS un assistant IA toujours allumé : il se souvient, apprend de
+      nouvelles compétences, exécute des tâches planifiées et vous répond sur Telegram, Discord, Slack ou
+      WhatsApp. Connexion au tableau de bord : utilisateur « admin », mot de passe visible dans les réglages de
+      l'application (Environnement, HERMES_DASHBOARD_BASIC_AUTH_PASSWORD). Choisissez le modèle et saisissez vos
+      clés dans le tableau de bord. Pour un modèle qui tourne sur le NAS (llama.cpp, LM Studio), utilisez le
+      fournisseur personnalisé compatible OpenAI avec l'adresse http://host.docker.internal:<port>/v1. Les données
+      sont gardées dans /DATA/AppData/hermes.

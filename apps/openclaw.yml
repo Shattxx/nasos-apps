@@ -1,0 +1,90 @@
+# Application intégrée au catalogue de Xavius NasOS (en plus des catalogues LinuxServer.io et communautaire).
+# __NASOS_SECRET__ est remplacé à l'installation par un secret aléatoire propre au NAS.
+name: openclaw
+services:
+  openclaw:
+    image: ghcr.io/openclaw/openclaw:latest
+    container_name: openclaw
+    restart: unless-stopped
+    init: true
+    # L'image tourne sous l'utilisateur node (uid 1000) : le groupe des applications
+    # lui donne accès à ses dossiers de données (PUID:PGID, 0775).
+    group_add:
+      - "$PGID"
+    environment:
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_PATH: /home/node/.openclaw/openclaw.json
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace
+      OPENCLAW_GATEWAY_PORT: "18789"
+      OPENCLAW_GATEWAY_TOKEN: __NASOS_SECRET__
+      TZ: $TZ
+    # Premier démarrage : configuration minimale (passerelle locale, accès réseau
+    # protégé par le jeton). Elle se complète ensuite dans l'onglet Config.
+    command:
+      - sh
+      - -c
+      - >-
+        f=/home/node/.openclaw/openclaw.json;
+        [ -s "$$f" ] || printf '%s\n' '{"gateway":{"mode":"local","bind":"lan","auth":{"mode":"token","token":"__NASOS_SECRET__"}}}' > "$$f";
+        exec node dist/index.js gateway --bind lan --port 18789
+    ports:
+      - target: 18789
+        published: ${WEBUI_PORT:-18789}
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/config
+        target: /home/node/.openclaw
+      - type: bind
+        source: /DATA/AppData/$AppID/workspace
+        target: /home/node/.openclaw/workspace
+      - type: bind
+        source: /DATA/AppData/$AppID/secrets
+        target: /home/node/.config/openclaw
+    # Modèles servis par le NAS lui-même (llama.cpp, LM Studio) : http://host.docker.internal:<port>/v1
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: openclaw
+  author: OpenClaw
+  developer: OpenClaw
+  category: AI
+  icon: /app-icons/openclaw.svg
+  port_map: ${WEBUI_PORT:-18789}
+  scheme: http
+  index: /
+  title:
+    en_us: OpenClaw
+  tagline:
+    en_us: Personal AI assistant connected to your messaging apps
+    fr_fr: Assistant IA personnel relié à vos messageries
+    de_de: Persönlicher KI-Assistent, verbunden mit Ihren Messengern
+    es_es: Asistente de IA personal conectado a sus mensajerías
+    pt_pt: Assistente de IA pessoal ligado às suas aplicações de mensagens
+  description:
+    en_us: >-
+      OpenClaw turns the NAS into a personal AI assistant that answers you on WhatsApp, Telegram, Discord,
+      Signal and more, and acts with your tools. Open the Control UI and paste the gateway token shown in the
+      app settings (Environment, OPENCLAW_GATEWAY_TOKEN). The first time a browser connects, approve it in the
+      app console: node dist/index.js devices list, then node dist/index.js devices approve <id>. Models,
+      keys and channels are set in the Config tab; for a model running on the NAS (llama.cpp, LM Studio), add an
+      OpenAI-compatible provider with the address http://host.docker.internal:<port>/v1.
+    fr_fr: >-
+      OpenClaw fait du NAS un assistant IA personnel qui vous répond sur WhatsApp, Telegram, Discord, Signal…
+      et agit avec vos outils. Ouvrez l'interface et collez le jeton de la passerelle visible dans les réglages
+      de l'application (Environnement, OPENCLAW_GATEWAY_TOKEN). À la première connexion d'un navigateur,
+      approuvez-le dans la console de l'application : node dist/index.js devices list, puis
+      node dist/index.js devices approve <id>. Modèles, clés et messageries se règlent dans l'onglet Config ;
+      pour un modèle qui tourne sur le NAS (llama.cpp, LM Studio), ajoutez un fournisseur compatible OpenAI avec
+      l'adresse http://host.docker.internal:<port>/v1.

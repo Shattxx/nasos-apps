@@ -1,0 +1,17 @@
+# Catalogues tiers livrés dans l'image de Xavius NasOS (versions figées).
+# Après installation, le NAS télécharge chaque jour leur dernière version.
+# Généré par tools/apps-export.sh : ne pas modifier à la main.
+
+[linuxserver]
+repo = "https://github.com/WisdomSky/LinuxServer-AppStore"
+license = "GPL-3.0"
+commit = "999d3d5118f9f1025092f35468b17b4999317ac6"
+archive_sha256 = "bbea9ba4e3c704186f3a442dca08dd40b5cdb7c5b218fc3b053a9dc9146a329c"
+daily_update = "branche main"
+
+[community]
+repo = "https://github.com/IceWhaleTech/CasaOS-AppStore"
+license = "Apache-2.0"
+release = "v2.0.20"
+archive_sha256 = "386c2c09cfbfddab4bda0dc1c8c63590e007a346564d04580ddd50f1b3719e17"
+daily_update = "dernière release"
