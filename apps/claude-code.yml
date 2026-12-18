@@ -1,0 +1,102 @@
+# Application intégrée au catalogue de Xavius NasOS (en plus des catalogues LinuxServer.io et communautaire).
+# Claude Code n'est pas inclus dans l'image : l'installeur officiel d'Anthropic l'installe au premier
+# démarrage dans le dossier de l'application, d'où il se met à jour seul. uv (Astral) y est installé
+# aussi : environnements Python et serveurs MCP lancés par uvx, sans droits root.
+name: claude-code
+services:
+  claude-code:
+    # Debian avec git, curl, Python, gcc, make et Node.js.
+    image: node:22-bookworm
+    container_name: claude-code
+    restart: unless-stopped
+    init: true
+    # Utilisateur des applications (PUID:PGID), jamais root : aucun privilège, aucun accès
+    # au reste du NAS, à Docker ni au réseau de l'hôte.
+    user: "$PUID:$PGID"
+    working_dir: /workspace
+    environment:
+      HOME: /home/claude
+      PATH: /home/claude/.local/bin:/usr/local/bin:/usr/bin:/bin
+      CLAUDE_SESSION_NAME: NAS
+      TZ: $TZ
+    # Installation au premier démarrage, puis Remote Control dès que la connexion au compte
+    # Claude est faite (console de l'application) ; nouvel essai toutes les 30 s sinon.
+    command:
+      - sh
+      - -c
+      - >-
+        command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash;
+        command -v uvx >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh;
+        while :; do
+        if [ -s "$$HOME/.claude/.credentials.json" ]; then
+        claude remote-control --name "$$CLAUDE_SESSION_NAME";
+        else
+        echo "Connexion requise : ouvrez la console de l'application et lancez claude (voir la description).";
+        fi;
+        sleep 30;
+        done
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/home
+        target: /home/claude
+      - type: bind
+        source: /DATA/AppData/$AppID/workspace
+        target: /workspace
+    # Serveurs MCP qui s'adressent aux applications du NAS (Home Assistant, n8n…) :
+    # http://host.docker.internal:<port>
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 1024
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: claude-code
+  author: Anthropic
+  developer: Anthropic
+  category: AI
+  icon: /app-icons/claude-code.svg
+  title:
+    en_us: Claude Code
+  tagline:
+    en_us: Coding agent on the NAS, driven from your phone
+    fr_fr: Agent de programmation sur le NAS, piloté depuis votre téléphone
+    de_de: Programmier-Agent auf dem NAS, vom Smartphone gesteuert
+    es_es: Agente de programación en el NAS, controlado desde su teléfono
+    pt_pt: Agente de programação no NAS, controlado a partir do telemóvel
+  description:
+    en_us: >-
+      Claude Code (Anthropic) writes, runs and fixes code on the NAS, in an isolated container that only sees
+      its own folder (/DATA/AppData/claude-code/workspace). You drive it from the Claude app on your phone
+      (Code tab) or from claude.ai/code, through Remote Control: no port to open. Requires a Claude Pro or Max
+      subscription. First start, once: open the app console, run claude, open the sign-in link, paste the code,
+      accept the /workspace folder, then type /exit. Then run claude remote-control, answer y, and stop it with
+      Ctrl+C. Within 30 seconds the "NAS" session appears in the Code tab of the app and stays available. Claude
+      asks before each action; it cannot install system packages (use npm, or uv for Python). MCP servers and
+      your claude.ai connectors work: add a server in the app console (claude mcp add …, or a .mcp.json file in
+      the project), sign in to a server with claude mcp login <name> --no-browser (open the link, then paste the
+      address shown by the browser). Apps on the NAS are reachable at http://host.docker.internal:<port>.
+    fr_fr: >-
+      Claude Code (Anthropic) écrit, exécute et corrige du code sur le NAS, dans un conteneur isolé qui ne voit
+      que son propre dossier (/DATA/AppData/claude-code/workspace). Vous le pilotez depuis l'application Claude
+      de votre téléphone (onglet Code) ou depuis claude.ai/code, grâce à Remote Control : aucun port à ouvrir.
+      Abonnement Claude Pro ou Max nécessaire. Premier démarrage, une seule fois : ouvrez la console de
+      l'application, lancez claude, ouvrez le lien de connexion, recollez le code, acceptez le dossier
+      /workspace, puis tapez /exit. Lancez ensuite claude remote-control, répondez y, et arrêtez-le avec
+      Ctrl+C. Dans les 30 secondes, la session « NAS » apparaît dans l'onglet Code de l'application et reste
+      disponible. Claude demande avant chaque action ; il ne peut pas installer de paquets système (utilisez
+      npm, ou uv pour Python). Les serveurs MCP et vos connecteurs claude.ai fonctionnent : ajoutez un serveur
+      dans la console de l'application (claude mcp add …, ou un fichier .mcp.json dans le projet), connectez-vous
+      à un serveur avec claude mcp login <nom> --no-browser (ouvrez le lien, puis recollez l'adresse affichée par
+      le navigateur). Les applications du NAS sont joignables à l'adresse http://host.docker.internal:<port>.
+x-nasos:
+  # Mise en avant dans « Découvrir ».
+  featured: true

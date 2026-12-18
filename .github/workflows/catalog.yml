@@ -1,0 +1,104 @@
+# Catalogue signé des applications Xavius. Deux tâches séparées :
+# - « Assemblage » vérifie les fiches (politique de sécurité) et assemble catalog.json,
+#   sans aucun secret ;
+# - « Signature » reçoit seulement ce fichier, n'exécute aucun code du dépôt (pas de
+#   checkout), signe avec la clé du catalogue et publie la release xavius-apps.cat.
+# Les NAS ne gardent un catalogue que si sa signature est valide pour la clé publique
+# intégrée à nasd et si sa version est plus récente que la leur.
+#
+# Réglages GitHub requis (Settings) :
+# - Environments › « catalog » : branche de déploiement main seulement, validation par
+#   un responsable ; secret d'environnement CATALOG_SIGNING_KEY (clé privée Ed25519,
+#   PEM PKCS#8, dédiée au catalogue) et variable CATALOG_PUBLIC_KEY (clé publique hex) ;
+# - Branches › main protégée (pas de poussée directe d'un tiers).
+name: Catalogue signé
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "app-icons/**", "tools/build-catalog.py"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+jobs:
+  build:
+    name: Assemblage
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Outils
+        run: sudo apt-get install -y --no-install-recommends python3-yaml
+      - name: Version publiée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null | sed -n 's/^catalog-//p')
+          case "$prev" in ''|*[!0-9]*) prev=0 ;; esac
+          echo "PREV=$prev" >> "$GITHUB_ENV"
+      - name: Vérification et assemblage
+        run: python3 tools/build-catalog.py --min-version "$PREV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: catalog
+          path: |
+            dist/catalog.json
+            dist/version
+          retention-days: 1
+  sign:
+    name: Signature et publication
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: catalog
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: catalog
+          path: dist
+      - name: Signature
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+          CATALOG_PUBLIC_KEY: ${{ vars.CATALOG_PUBLIC_KEY }}
+        run: |
+          set -eu
+          if [ -z "$CATALOG_SIGNING_KEY" ] || [ -z "$CATALOG_PUBLIC_KEY" ]; then
+            echo "::error::Secret CATALOG_SIGNING_KEY ou variable CATALOG_PUBLIC_KEY absent (environnement catalog)."
+            exit 1
+          fi
+          v=$(cat dist/version)
+          case "$v" in ''|*[!0-9]*) echo "::error::version invalide"; exit 1 ;; esac
+          umask 077
+          key="$RUNNER_TEMP/catalog-key.pem"
+          printf '%s\n' "$CATALOG_SIGNING_KEY" > "$key"
+          printf 'nasos-apps/1\n' > "$RUNNER_TEMP/msg"
+          cat dist/catalog.json >> "$RUNNER_TEMP/msg"
+          /usr/bin/openssl pkeyutl -sign -inkey "$key" -rawin -in "$RUNNER_TEMP/msg" -out "$RUNNER_TEMP/sig"
+          got=$(/usr/bin/openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')
+          rm -f "$key"
+          want=$(printf '%s' "$CATALOG_PUBLIC_KEY" | tr -d ' \n')
+          if [ "$got" != "$want" ]; then
+            echo "::error::CATALOG_SIGNING_KEY ne correspond pas à CATALOG_PUBLIC_KEY."
+            exit 1
+          fi
+          # Vérification avec la clé publique seule, comme sur le NAS.
+          { printf '302a300506032b6570032100'; printf '%s' "$want"; } | xxd -r -p > "$RUNNER_TEMP/pub.der"
+          /usr/bin/openssl pkeyutl -verify -pubin -keyform DER -inkey "$RUNNER_TEMP/pub.der" -rawin -in "$RUNNER_TEMP/msg" -sigfile "$RUNNER_TEMP/sig"
+          cat "$RUNNER_TEMP/sig" dist/catalog.json > dist/xavius-apps.cat
+          sha256sum dist/xavius-apps.cat dist/catalog.json
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat dist/version)
+          gh release create "catalog-$v" dist/xavius-apps.cat dist/catalog.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Catalogue $v" \
+            --notes "Catalogue signé des applications Xavius (commit $GITHUB_SHA). xavius-apps.cat : signature Ed25519 (64 octets) du préfixe « nasos-apps/1 » suivi de catalog.json, puis catalog.json."

@@ -1,0 +1,103 @@
+# Application intégrée au catalogue de Xavius NasOS.
+# __NASOS_SECRET__ est remplacé à l'installation par un secret aléatoire propre au NAS
+# (mot de passe de la base de données, jamais exposée hors de l'application).
+name: immich
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v2.7.2@sha256:6a2952539e2a9c8adcf6fb74850bb1ba7e1db2804050acea21baafdc9154c430
+    container_name: immich-server
+    restart: unless-stopped
+    environment:
+      TZ: $TZ
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_PASSWORD: __NASOS_SECRET__
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: redis
+    ports:
+      - target: 2283
+        published: ${WEBUI_PORT:-2283}
+        protocol: tcp
+    volumes:
+      # Photos et vidéos : dossier partagé Galerie du NAS.
+      - type: bind
+        source: /DATA/Gallery/immich
+        target: /usr/src/app/upload
+    depends_on:
+      - redis
+      - database
+    security_opt:
+      - no-new-privileges:true
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v2.7.2@sha256:2f381909ca2b669f22bf872ee0bea6b7d16dfce109431647a8cad0f2571ff053
+    container_name: immich-machine-learning
+    restart: unless-stopped
+    environment:
+      TZ: $TZ
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/model-cache
+        target: /cache
+    security_opt:
+      - no-new-privileges:true
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:3eeb09785cd61ec8e3be35f8804c8892080f3ca21934d628abc24ee4ed1698f6
+    container_name: immich-redis
+    restart: unless-stopped
+    healthcheck:
+      test: redis-cli ping || exit 1
+    security_opt:
+      - no-new-privileges:true
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    container_name: immich-postgres
+    restart: unless-stopped
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: __NASOS_SECRET__
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/pgdata
+        target: /var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: immich-server
+  author: Immich
+  developer: Immich
+  category: Media
+  icon: https://cdn.jsdelivr.net/gh/immich-app/immich@531fc4a9eaafc193670130e91f83e325e6382114/design/immich-logo.svg
+  port_map: ${WEBUI_PORT:-2283}
+  scheme: http
+  index: /
+  title:
+    en_us: Immich
+  tagline:
+    en_us: Your photos and videos, backed up from your phone
+    fr_fr: Vos photos et vidéos, sauvegardées depuis votre téléphone
+    de_de: Ihre Fotos und Videos, vom Smartphone gesichert
+    es_es: Sus fotos y vídeos, copiados desde su teléfono
+    pt_pt: As suas fotos e vídeos, copiados a partir do telemóvel
+  description:
+    en_us: >-
+      Immich backs up the photos and videos of your phones automatically (iPhone and Android apps) and lets you
+      browse them by date, place, person or object, share albums and watch videos. Recognition runs on the NAS:
+      nothing leaves your network. Photos are stored in the Gallery shared folder (/DATA/Gallery/immich). Open the
+      app and create the administrator account on first visit; then, in the phone app, enter the address of the
+      NAS with the port shown on the app card.
+    fr_fr: >-
+      Immich sauvegarde automatiquement les photos et vidéos de vos téléphones (applications iPhone et Android) et
+      vous permet de les retrouver par date, lieu, personne ou objet, de partager des albums et de regarder les
+      vidéos. La reconnaissance tourne sur le NAS : rien ne sort de votre réseau. Les photos sont rangées dans le
+      dossier partagé Galerie (/DATA/Gallery/immich). Ouvrez l'application et créez le compte administrateur à la
+      première visite ; dans l'application du téléphone, saisissez ensuite l'adresse du NAS avec le port indiqué
+      sur la carte de l'application.
+x-nasos:
+  # Mise en avant dans « Découvrir ».
+  featured: true

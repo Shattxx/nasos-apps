@@ -1,6 +1,6 @@
 # Catalogues tiers livrés dans l'image de Xavius NasOS (versions figées).
 # Après installation, le NAS télécharge chaque jour leur dernière version.
-# Généré par tools/apps-export.sh : ne pas modifier à la main.
+# Généré par tools/apps-import.sh : ne pas modifier à la main.
 
 [linuxserver]
 repo = "https://github.com/WisdomSky/LinuxServer-AppStore"

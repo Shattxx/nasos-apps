@@ -88,3 +88,6 @@ x-casaos:
       node dist/index.js devices approve <id>. Modèles, clés et messageries se règlent dans l'onglet Config ;
       pour un modèle qui tourne sur le NAS (llama.cpp, LM Studio), ajoutez un fournisseur compatible OpenAI avec
       l'adresse http://host.docker.internal:<port>/v1.
+x-nasos:
+  # Mise en avant dans « Découvrir ».
+  featured: true

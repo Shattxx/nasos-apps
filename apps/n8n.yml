@@ -1,0 +1,57 @@
+# Application intégrée au catalogue de Xavius NasOS.
+name: n8n
+services:
+  n8n:
+    image: n8nio/n8n:2.22.3
+    container_name: n8n
+    restart: unless-stopped
+    environment:
+      TZ: $TZ
+      GENERIC_TIMEZONE: $TZ
+      # Accès en http sur le réseau local (sinon la connexion est refusée hors https).
+      N8N_SECURE_COOKIE: "false"
+    ports:
+      - target: 5678
+        published: ${WEBUI_PORT:-5678}
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID
+        target: /home/node/.n8n
+    cap_drop:
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: n8n
+  author: n8n
+  developer: n8n
+  category: Productivity
+  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/n8n.svg
+  port_map: ${WEBUI_PORT:-5678}
+  scheme: http
+  index: /
+  title:
+    en_us: n8n
+  tagline:
+    en_us: Automate your tasks by connecting your apps and services
+    fr_fr: Automatisez vos tâches en reliant vos applications et services
+    de_de: Automatisieren Sie Aufgaben, indem Sie Apps und Dienste verbinden
+    es_es: Automatice sus tareas conectando sus aplicaciones y servicios
+    pt_pt: Automatize as suas tarefas ligando aplicações e serviços
+  description:
+    en_us: >-
+      n8n links your apps and services in visual workflows (email, calendars, files, AI models, web services…) and
+      runs them on the NAS, on a schedule or when an event happens. Open the app and create the owner account on
+      first visit. Data is kept in /DATA/AppData/n8n.
+    fr_fr: >-
+      n8n relie vos applications et services dans des enchaînements visuels (messagerie, agendas, fichiers,
+      modèles d'IA, services web…) et les exécute sur le NAS, à heure fixe ou quand un événement se produit.
+      Ouvrez l'application et créez le compte propriétaire à la première visite. Les données sont gardées dans
+      /DATA/AppData/n8n.
+x-nasos:
+  # Mise en avant dans « Découvrir ».
+  featured: true

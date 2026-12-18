@@ -26,6 +26,10 @@ services:
     # Modèles servis par le NAS lui-même (llama.cpp, LM Studio) : http://host.docker.internal:<port>/v1
     extra_hosts:
       - host.docker.internal:host-gateway
+    cap_drop:
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -66,3 +70,6 @@ x-casaos:
       clés dans le tableau de bord. Pour un modèle qui tourne sur le NAS (llama.cpp, LM Studio), utilisez le
       fournisseur personnalisé compatible OpenAI avec l'adresse http://host.docker.internal:<port>/v1. Les données
       sont gardées dans /DATA/AppData/hermes.
+x-nasos:
+  # Mise en avant dans « Découvrir ».
+  featured: true
