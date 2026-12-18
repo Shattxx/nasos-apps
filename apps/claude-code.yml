@@ -50,11 +50,11 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    pids_limit: 1024
     deploy:
       resources:
         limits:
           memory: 4G
+          pids: 1024
 x-casaos:
   architectures:
     - amd64

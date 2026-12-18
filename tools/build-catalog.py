@@ -174,6 +174,10 @@ def service_ok(svc, volumes, networks):
     if "healthcheck" in svc:
         keys_in(svc["healthcheck"], HEALTH_KEYS)
     if "deploy" in svc:
+        # Docker Compose refuse pids_limit avec deploy.resources.limits (même sans pids) :
+        # la limite de processus va dans deploy.resources.limits.pids.
+        if "pids_limit" in svc and ((svc["deploy"] or {}).get("resources") or {}).get("limits") is not None:
+            raise PolicyError("pids_limit avec deploy.resources.limits : utiliser deploy.resources.limits.pids")
         keys_in(svc["deploy"], {"resources"})
         res = (svc["deploy"] or {}).get("resources")
         keys_in(res, {"limits", "reservations"})
