@@ -76,8 +76,9 @@ x-casaos:
     en_us: >-
       Claude Code (Anthropic) writes, runs and fixes code on the NAS, in an isolated container that only sees
       its own folder (/DATA/AppData/claude-code/workspace). You drive it from the Claude app on your phone
-      (Code tab) or from claude.ai/code, through Remote Control: no port to open. Requires a Claude Pro or Max
-      subscription. First start, once: open the app console, run claude, open the sign-in link, paste the code,
+      (Code tab) or from claude.ai/code, through Remote Control: no port to open. Requires a Claude Pro, Max,
+      Team or Enterprise subscription (Team and Enterprise: an administrator must first enable Remote Control in
+      the organization's Claude Code settings). First start, once: open the app console, run claude, open the sign-in link, paste the code,
       accept the /workspace folder, then type /exit. Then run claude remote-control, answer y, and stop it with
       Ctrl+C. Within 30 seconds the "NAS" session appears in the Code tab of the app and stays available. Claude
       asks before each action; it cannot install system packages (use npm, or uv for Python). MCP servers and
@@ -88,7 +89,8 @@ x-casaos:
       Claude Code (Anthropic) écrit, exécute et corrige du code sur le NAS, dans un conteneur isolé qui ne voit
       que son propre dossier (/DATA/AppData/claude-code/workspace). Vous le pilotez depuis l'application Claude
       de votre téléphone (onglet Code) ou depuis claude.ai/code, grâce à Remote Control : aucun port à ouvrir.
-      Abonnement Claude Pro ou Max nécessaire. Premier démarrage, une seule fois : ouvrez la console de
+      Abonnement Claude Pro, Max, Team ou Enterprise nécessaire (Team et Enterprise : un administrateur doit
+      d'abord activer Remote Control dans les réglages Claude Code de l'organisation). Premier démarrage, une seule fois : ouvrez la console de
       l'application, lancez claude, ouvrez le lien de connexion, recollez le code, acceptez le dossier
       /workspace, puis tapez /exit. Lancez ensuite claude remote-control, répondez y, et arrêtez-le avec
       Ctrl+C. Dans les 30 secondes, la session « NAS » apparaît dans l'onglet Code de l'application et reste
